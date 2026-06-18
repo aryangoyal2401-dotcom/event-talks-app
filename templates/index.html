@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="https://img.icons8.com/color/48/google-logo.png">
+</head>
+<body>
+    <div id="app-container">
+        <!-- Sidebar Navigation (Glassmorphic) -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">BQ</div>
+                <div class="logo-text">
+                    <h1>Release Hub</h1>
+                    <span>BigQuery Feed</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-tab="all">
+                    <span class="icon">📰</span>
+                    <span class="label">All Updates</span>
+                </button>
+                <button class="nav-item" data-tab="Feature">
+                    <span class="icon">✨</span>
+                    <span class="label">Features</span>
+                </button>
+                <button class="nav-item" data-tab="Breaking">
+                    <span class="icon">⚠️</span>
+                    <span class="label">Breaking</span>
+                </button>
+                <button class="nav-item" data-tab="Announcement">
+                    <span class="icon">📢</span>
+                    <span class="label">Announcements</span>
+                </button>
+                <button class="nav-item" data-tab="Change">
+                    <span class="icon">🔄</span>
+                    <span class="label">Changes</span>
+                </button>
+                <button class="nav-item" data-tab="Issue">
+                    <span class="icon">🐞</span>
+                    <span class="label">Issues</span>
+                </button>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <div class="pulse-dot"></div>
+                    <span id="sync-status">Connected</span>
+                </div>
+                <div class="last-updated-text" id="last-updated">Updating...</div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header Section -->
+            <header class="content-header">
+                <div class="header-info">
+                    <h2>BigQuery Release Notes</h2>
+                    <p>Track the latest updates, features, improvements, and breaking changes in Google BigQuery.</p>
+                </div>
+                
+                <div class="header-actions">
+                    <!-- Search Input -->
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="search-input" placeholder="Search release notes...">
+                        <button id="clear-search" class="clear-btn" style="display: none;">✕</button>
+                    </div>
+                    
+                    <!-- Refresh Button -->
+                    <button id="refresh-btn" class="btn btn-primary" title="Refresh Notes">
+                        <span class="btn-icon">
+                            <svg class="spinner-icon" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                            </svg>
+                        </span>
+                        <span class="btn-text">Refresh</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Active Filters Info Bar -->
+            <section class="filter-bar" style="display: none;">
+                <div class="active-filters-list" id="active-filters"></div>
+                <button id="reset-filters" class="reset-link">Reset all filters</button>
+            </section>
+
+            <!-- Loading Spinner State -->
+            <section id="loading-state" class="loading-container">
+                <div class="loader">
+                    <div class="orbit"></div>
+                    <div class="orbit"></div>
+                    <div class="orbit"></div>
+                </div>
+                <h3>Fetching release notes</h3>
+                <p>Reading live Atom feed from Google Cloud Documentation...</p>
+            </section>
+
+            <!-- Error State -->
+            <section id="error-state" class="error-container" style="display: none;">
+                <div class="error-icon">⚠️</div>
+                <h3>Failed to fetch updates</h3>
+                <p id="error-message">We couldn't retrieve the release notes. Please check your network connection and try again.</p>
+                <button id="retry-btn" class="btn btn-outline">Try Again</button>
+            </section>
+
+            <!-- Empty State -->
+            <section id="empty-state" class="empty-container" style="display: none;">
+                <div class="empty-icon">🔍</div>
+                <h3>No updates found</h3>
+                <p>No release notes match your current search query or filter selection.</p>
+                <button id="clear-filters-btn" class="btn btn-outline">Clear Search & Filters</button>
+            </section>
+
+            <!-- Feed Grid -->
+            <section id="notes-grid" class="notes-grid" style="display: none;"></section>
+        </main>
+
+        <!-- Glassmorphic Tweet Sliding Drawer -->
+        <div id="tweet-drawer" class="tweet-drawer">
+            <div class="drawer-backdrop" id="drawer-backdrop"></div>
+            <div class="drawer-panel">
+                <header class="drawer-header">
+                    <h3>Tweet Composer</h3>
+                    <button id="close-drawer-btn" class="close-drawer-btn" title="Close">✕</button>
+                </header>
+                
+                <div class="drawer-body">
+                    <!-- Preview of Selected Update -->
+                    <div class="selected-update-preview">
+                        <div class="preview-meta">
+                            <span class="preview-badge" id="preview-type">Feature</span>
+                            <span class="preview-date" id="preview-date">June 17, 2026</span>
+                        </div>
+                        <div class="preview-content-box">
+                            <p id="preview-text">Selected update content will appear here...</p>
+                        </div>
+                    </div>
+
+                    <!-- Tweet Editor -->
+                    <div class="tweet-composer-area">
+                        <label for="tweet-textarea">Craft your tweet:</label>
+                        <div class="textarea-wrapper">
+                            <textarea id="tweet-textarea" rows="7" placeholder="What's happening?"></textarea>
+                        </div>
+                        
+                        <div class="composer-footer">
+                            <div class="char-count-wrapper">
+                                <svg class="char-progress" width="36" height="36" viewBox="0 0 36 36">
+                                    <circle class="bg" cx="18" cy="18" r="14" fill="none" stroke="rgba(255, 255, 255, 0.1)" stroke-width="3"></circle>
+                                    <circle class="progress" id="char-progress-circle" cx="18" cy="18" r="14" fill="none" stroke="var(--primary-color)" stroke-width="3" stroke-dasharray="88" stroke-dashoffset="88"></circle>
+                                </svg>
+                                <span id="char-counter">280</span>
+                            </div>
+                            <span class="tweet-template-tip">💡 Tip: Customize this draft as you like!</span>
+                        </div>
+                    </div>
+                </div>
+
+                <footer class="drawer-footer">
+                    <button id="tweet-intent-btn" class="btn btn-tweet">
+                        <span class="twitter-icon">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+                            </svg>
+                        </span>
+                        Share on X / Twitter
+                    </button>
+                </footer>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Link -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
